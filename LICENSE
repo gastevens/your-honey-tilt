@@ -1,0 +1,19 @@
+Honey Tilt licenses
+
+Original software
+The original game code, generators, test tools and their compiled form in the
+ROM use the PolyForm Noncommercial License 1.0.0.
+See licenses/PolyForm-Noncommercial-1.0.0.md.
+
+Original game content
+The original artwork, puzzles, game text, screenshots and documentation use
+Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0).
+This includes the game content embedded in the source and ROM.
+See licenses/CC-BY-NC-4.0.txt.
+
+The original author is Gregory Stevens and can be contacted through the Honey Tilt repository for attribution.
+
+Third-party components
+The word-list material, GB Studio starter material and runtime components in the ROM keep
+their upstream licenses. See THIRD_PARTY_NOTICES.md and its referenced
+license files for their scope and terms.

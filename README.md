@@ -4,33 +4,36 @@
 
 **[Play in your browser](https://gastevens.github.io/your-honey-tilt/)** · [Game Boy Color ROM (.gbc)](HoneyTilt/build/HoneyTilt.gbc?raw=true)
 
-<img src="media/title.png" width="320" alt="The Honey Tilt title screen. A bee with green wings hovers over the words Honey Tilt and a Press Start button."> <img src="media/bank-shot.gif" width="320" alt="The flippers spell BALL one bumper at a time, then the ball is shot into the BANK cup to score the word.">
+<img src="media/title.png" width="320" alt="The Honey Tilt title screen. A bee with green wings hovers over the words Honey Tilt and a Press Start button."> <img src="media/live-pinball.gif" width="320" alt="Live pinball on the Brass Arcade table, with a spring plunger, independent flippers and seven letter bumpers.">
 
 ## What's inside
 
 - **Eight hives** of seven letters each, with 928 accepted words between them.
-- **A real table.** The ball rides the flippers, rattles off the bumpers and comes back to you. You can line up your next shot while it returns.
-- **A timing gauge** on every bank shot. Land the needle in the gold for two extra points, or hit the rim and keep your word for another try.
-- **The nudge.** Hold Select to shake the cabinet and reshuffle the six outer letters when you're stuck.
-- **A word ledger** for every hive, a medal for eight words and an automatic save after every bank.
+- **Live pinball** with a spring plunger, two independent flippers, rubber slings, letter bumpers and a center drain.
+- **Auto-catch** for lining up one letter at a time. The cartridge remembers your preferred mode.
+- **A cabinet nudge** that bumps the ball and reshuffles all six outer letters.
+- **A ledger** for each hive, a medal for eight words and an automatic save after every bank.
 
 ## First ball
 
-Press **Start**, choose **Brass Arcade** and press **A**. Try **BALL**. Aim with Left or Right and press A for each shot: hit B, A, then L twice. Press **Down** to aim at BANK and tap **A** while the needle is clear of the red ends.
+Choose **Brass Arcade** and press A. Hold A to pull the spring back and release to launch. Use D-pad Left for the left flipper and A for the right flipper. Change when you flip to change the shot.
 
-**Hold Select for about a third of a second to nudge the cabinet.** The table shakes, the returning ball gets a sideways kick, and the six outer letters move to new bumpers. The gold center, your word and your score stay put. If a shot is already on its way to an outer letter, it collects that letter before the shuffle.
-
-<img src="media/shuffle.gif" width="320" alt="The player holds Select. The cabinet shakes, the six outer letters trade places, and the next shot hits a letter in its new spot.">
+Try **BALL**. Press Right or Up until B lights up, then hit B with the ball. Light the gold A and hit it. Light L and hit it twice. Once you have four letters, shoot the red BANK cup to submit. Down turns off letter collection while you aim for the cup. If the ball drains, the next ball gets the same draft.
 
 | On the table | Game Boy | Keyboard |
 | --- | --- | --- |
-| Aim around the table | Left / Right | Arrow keys or A / D |
-| Aim at the gold center / BANK | Up / Down | Arrow keys or W / S |
-| Shoot, or queue the next shot | A | Z or J |
-| Erase one letter. Hold to clear the word | B | X or K |
-| Open the word ledger | Tap Select | Tap P or Shift |
-| Nudge and shuffle | Hold Select | Hold P or Shift |
-| Pause, read the field guide or change hives | Start | Enter |
+| Pull and release the plunger | Hold and release A | Hold and release Z or J |
+| Left flipper | D-pad Left | Left arrow or A |
+| Right flipper | A | Z or J |
+| Light the next / previous letter | Right / Up | Right / Up arrow |
+| Select BANK | Down | Down arrow |
+| Erase one letter / clear the word | Tap / hold B | Tap / hold X or K |
+| Open the ledger / nudge and shuffle | Tap / hold Select | Tap / hold P or Shift |
+| Pause, read the field guide or change modes | Start | Enter |
+
+**Hold Select for about a third of a second to nudge.** A loose ball gets a sideways kick, and every outer letter moves to a different bumper. The required gold letter and the word you’ve spelled stay put.
+
+**Prefer auto-catch?** Choose it with Up or Down on the hive selection screen, or switch in the pause menu. A returning ball settles on a flipper. Use Left or Right to aim, Up for the required letter, Down for BANK and A to shoot. A bank shot in the gold timing zone adds two points. A rim-out leaves the word on the table.
 
 On a phone, the browser player shows touch buttons under the screen.
 
@@ -41,7 +44,7 @@ On a phone, the browser player shows touch buttons under the screen.
 | Four letters | 1 |
 | Five letters or more | 1 per letter |
 | Pangram, all seven letters | +7 |
-| Bank shot in the gold zone | +2 |
+| Auto-catch bank shot in the gold zone | +2 |
 
 Each word scores once per hive. Eight different words earn the hive's medal, and you can keep going to fill the whole ledger. The cartridge saves your banked words, score and last hive on its own. A word only counts once it's banked.
 

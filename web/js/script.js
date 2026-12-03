@@ -57,6 +57,91 @@ function readSave() {
   return null;
 }
 
+// The cartridge keeps today's date in its save and moves it forward with the
+// cartridge clock. The emulated clock only runs while this page is open, so
+// the date would fall behind between visits. Each time the game starts, write
+// the browser's own date and time into the save instead. The layout below
+// mirrors storage.c and table.h in the honey-tilt source: two records at
+// 0x400 and 0x600, each a five byte header and 302 bytes of data.
+const SAVE_SLOTS = [0x400, 0x600];
+const OLD_SAVE_SLOTS = [0, 262]; // The first release's smaller records.
+const SAVE_HEADER = 5;
+const OLD_SAVE_DATA = 257;
+const SAVE_DATA = 302;
+const SAVE_LAST_HIVE = 256;
+const SAVE_CLOCK = 291; // wall day, wall minutes, counter day, counter minutes, carry, valid, set
+
+function saveChecksum(bytes, offset, serial, length) {
+  let a = serial + 1;
+  let b = 0;
+  for (let i = 0; i < length; i++) {
+    a += bytes[offset + SAVE_HEADER + i];
+    if (a >= 255) a -= 255;
+    b += a;
+    if (b >= 255) b -= 255;
+  }
+  return ((b << 8) | a) & 0xffff;
+}
+
+function saveRecordValid(bytes, offset, version, length, lastHive) {
+  if (bytes[offset] !== 0x48 || bytes[offset + 1] !== version) return false;
+  if (bytes[offset + SAVE_HEADER + SAVE_LAST_HIVE] > lastHive) return false;
+  const crc = bytes[offset + 3] | (bytes[offset + 4] << 8);
+  return crc === saveChecksum(bytes, offset, bytes[offset + 2], length);
+}
+
+// The offset of the newer valid record of a pair, or -1.
+function newestSaveRecord(bytes, slots, version, length, lastHive) {
+  const a = saveRecordValid(bytes, slots[0], version, length, lastHive);
+  const b = saveRecordValid(bytes, slots[1], version, length, lastHive);
+  if (!a && !b) return -1;
+  const newer = ((bytes[slots[1] + 2] - bytes[slots[0] + 2]) << 24) >> 24;
+  return b && (!a || newer > 0) ? slots[1] : slots[0];
+}
+
+function setCartridgeDate(bytes, now) {
+  const day = Math.round(
+    (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2000, 0, 1)) / 86400000);
+  if (day < 0 || day > 36524) return bytes;
+  let offset = newestSaveRecord(bytes, SAVE_SLOTS, 2, SAVE_DATA, 8);
+  if (offset < 0) {
+    // No record with a calendar yet. Start one, carrying over the hives of
+    // a first release save so the game does not pass them by.
+    offset = SAVE_SLOTS[0];
+    const data = offset + SAVE_HEADER;
+    bytes.fill(0, offset, data + SAVE_DATA);
+    const old = newestSaveRecord(bytes, OLD_SAVE_SLOTS, 1, OLD_SAVE_DATA, 7);
+    if (old >= 0) {
+      bytes.copyWithin(data, old + SAVE_HEADER, old + SAVE_HEADER + OLD_SAVE_DATA);
+    }
+    bytes[offset + 1] = 2;
+    bytes[offset + 2] = 1;
+  }
+  const clock = offset + SAVE_HEADER + SAVE_CLOCK;
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  bytes[offset] = 0;
+  bytes[clock] = day & 0xff;
+  bytes[clock + 1] = day >> 8;
+  bytes[clock + 2] = minutes & 0xff;
+  bytes[clock + 3] = minutes >> 8;
+  bytes[clock + 9] = 0;  // The next reading of the counter starts a fresh anchor.
+  bytes[clock + 10] = 1; // The date is set, so the game does not ask for it.
+  const crc = saveChecksum(bytes, offset, bytes[offset + 2], SAVE_DATA);
+  bytes[offset + 3] = crc & 0xff;
+  bytes[offset + 4] = crc >> 8;
+  bytes[offset] = 0x48;
+  return bytes;
+}
+
+function startingSave() {
+  const bytes = readSave() || new Uint8Array(SAVE_BYTES);
+  try {
+    return setCartridgeDate(bytes, new Date());
+  } catch {
+    return bytes;
+  }
+}
+
 // List of DMG palettes to switch between. By default it includes all 84
 // built-in palettes. If you want to restrict this, change it to an array of
 // the palettes you want to use and change DEFAULT_PALETTE_IDX to the index of the
@@ -195,7 +280,7 @@ async function startHoneyTilt() {
   if (!rom.ok) throw new Error("Could not download the game ROM.");
   const romBuffer = await rom.arrayBuffer();
   Audio.ctx = new AudioContext();
-  Emulator.start(module, romBuffer, readSave());
+  Emulator.start(module, romBuffer, startingSave());
   emulator.setBuiltinPalette(vm.palIdx);
   window.dispatchEvent(new CustomEvent("honey-tilt-ready"));
 }

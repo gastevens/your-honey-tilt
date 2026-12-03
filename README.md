@@ -53,7 +53,7 @@ Press Left from the first hive, or Right from the last, to open the daily hive. 
 
 On a cartridge with a clock, the game asks for the date and time once. Left and Right move between the fields, Up and Down change one, and A saves. From then on a new hive opens at midnight. Left and Right step back through earlier days, Up and Down move a week, and tomorrow stays closed. Select opens the clock again if it needs correcting.
 
-With no clock, the same screen lets you choose any day and remembers the last one you played.
+With no clock, the same screen lets you choose any day and remembers the last one you played. The browser player takes the date from your device each time it starts, so there is nothing to set.
 
 The daily hive keeps its own words, score and ranks for one day at a time. Starting a different day asks first, then drops the earlier day's game.
 

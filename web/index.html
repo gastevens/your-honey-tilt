@@ -56,7 +56,7 @@
             <button type="button" id="controller_start" data-key="Enter">Start</button>
           </div>
           <div class="action-keys">
-            <button type="button" id="controller_b" data-key="x" aria-label="B, erase a letter">B</button>
+            <button type="button" id="controller_b" data-key="x" aria-label="B, next lamp, hold to scramble">B</button>
             <button type="button" id="controller_a" data-key="z" aria-label="A, plunger and right flipper">A</button>
           </div>
         </div>
@@ -69,19 +69,23 @@
         <dl class="key-list">
           <div><dt>Plunger</dt><dd>Hold and release <kbd>Z</kbd></dd></div>
           <div><dt>Left / right flipper</dt><dd><kbd aria-label="Left arrow">←</kbd> <kbd>Z</kbd></dd></div>
-          <div><dt>Light a letter</dt><dd><kbd aria-label="Right arrow">→</kbd> <kbd aria-label="Up arrow">↑</kbd></dd></div>
-          <div><dt>Aim for BANK</dt><dd><kbd aria-label="Down arrow">↓</kbd></dd></div>
-          <div><dt>Erase / clear word</dt><dd>Tap / hold <kbd>X</kbd></dd></div>
-          <div><dt>Ledger / nudge</dt><dd>Tap / hold <kbd>Shift</kbd></dd></div>
-          <div><dt>Pause</dt><dd><kbd>Enter</kbd></dd></div>
+          <div><dt>Next / previous lamp</dt><dd><kbd aria-label="Right arrow">→</kbd> <kbd aria-label="Down arrow">↓</kbd></dd></div>
+          <div><dt>Bump the table</dt><dd><kbd aria-label="Up arrow">↑</kbd></dd></div>
+          <div><dt>Next lamp / scramble</dt><dd>Tap / hold <kbd>X</kbd></dd></div>
+          <div><dt>Erase / clear word</dt><dd>Tap / hold <kbd>Shift</kbd></dd></div>
+          <div><dt>Pause and ledger</dt><dd><kbd>Enter</kbd></dd></div>
         </dl>
         <h3>Scorecard</h3>
         <dl class="key-list">
           <div><dt>Four letters</dt><dd>1 point</dd></div>
           <div><dt>Five or more</dt><dd>1 a letter</dd></div>
           <div><dt>Pangram</dt><dd>+7</dd></div>
+          <div><dt>Hive Cleared</dt><dd>15% of points</dd></div>
+          <div><dt>Gold Hive</dt><dd>40% of points</dd></div>
+          <div><dt>Queen Bee</dt><dd>Every word</dd></div>
         </dl>
-        <p class="note">Hold Select to nudge the cabinet. The outer six letters trade places.</p>
+        <p class="note">Bump too often and the table tilts. Hold B to scramble the outer six letters.</p>
+        <p class="note">Press Left from the first hive for the daily hive. Set the date once and a new hive opens each midnight.</p>
         <p class="guide-link"><a href="https://gastevens.github.io/the-color-pages/manuals/honey-tilt/">The full manual, page M3</a></p>
         <p class="save-message" id="save-message" role="status" hidden></p>
       </aside>

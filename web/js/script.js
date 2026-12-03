@@ -11,7 +11,7 @@ const ENABLE_PAUSE = false;
 const ENABLE_SWITCH_PALETTES = true;
 const OSGP_DEADZONE = 0.1; // On screen gamepad deadzone range
 const DEFAULT_WEB_CONFIG = {
-  rom: "rom/game.gb",
+  rom: "rom/honey-tilt.gbc",
   colorCorrection: "default",
   customControls: {},
 };
@@ -25,9 +25,37 @@ const toBinjgbColorCorrection = (colorCorrection) => {
 };
 
 let webConfig = DEFAULT_WEB_CONFIG;
-const webConfigPromise = fetch("gbstudio.json")
-  .then((response) => response.json())
-  .catch(() => DEFAULT_WEB_CONFIG);
+// Earlier versions of this player saved under this key. Keep it so players keep their hives.
+const SAVE_KEY = "honey-tilt:extram";
+const SAVE_BYTES = 32 * 1024;
+let storageAvailable = true;
+
+function saveWarning(message) {
+  window.dispatchEvent(new CustomEvent("honey-tilt-save-unavailable", { detail: message }));
+}
+
+function readSave() {
+  let raw;
+  try {
+    raw = localStorage.getItem(SAVE_KEY);
+  } catch {
+    storageAvailable = false;
+    saveWarning("Browser storage is unavailable. Progress will last for this session.");
+    return null;
+  }
+  if (raw === null) return null;
+  try {
+    const bytes = JSON.parse(raw);
+    if (Array.isArray(bytes) && bytes.length === SAVE_BYTES &&
+        bytes.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) {
+      return Uint8Array.from(bytes);
+    }
+  } catch {
+    // Continue with a fresh profile if a previous save was malformed.
+  }
+  saveWarning("The previous browser save could not be read. A new game has started.");
+  return null;
+}
 
 // List of DMG palettes to switch between. By default it includes all 84
 // built-in palettes. If you want to restrict this, change it to an array of
@@ -85,8 +113,6 @@ const startEl = $("#controller_start");
 const bEl = $("#controller_b");
 const aEl = $("#controller_a");
 
-const binjgbPromise = Binjgb();
-
 const sgbEnabled = window.location.href.includes("sgb=true");
 if (sgbEnabled) {
   $("canvas").width = SGB_SCREEN_WIDTH;
@@ -113,12 +139,12 @@ class VM {
       minTicks: 0,
       maxTicks: 0,
     };
-    setInterval(() => {
-      if (this.extRamUpdated) {
-        this.updateExtRam();
-        this.extRamUpdated = false;
-      }
-    }, 1000);
+    const flush = () => this.updateExtRam();
+    setInterval(flush, 1000);
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) flush();
+    });
   }
 
   get paused() {
@@ -144,23 +170,35 @@ class VM {
   }
 
   updateExtRam() {
-    if (!emulator) return;
-    const extram = emulator.getExtRam();
-    localStorage.setItem("honey-tilt:extram", JSON.stringify(Array.from(extram)));
+    if (!this.extRamUpdated || !storageAvailable || !emulator) return;
+    try {
+      const bytes = emulator.getExtRam();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(Array.from(bytes)));
+      this.extRamUpdated = false;
+    } catch {
+      storageAvailable = false;
+      saveWarning("The browser could not save your progress. You can keep playing this session.");
+    }
   }
 }
 
 const vm = new VM();
 
-// Load a ROM.
-(async function go() {
-  webConfig = await webConfigPromise;
-  let response = await fetch(webConfig.rom);
-  let romBuffer = await response.arrayBuffer();
-  const extRam = new Uint8Array(JSON.parse(localStorage.getItem("honey-tilt:extram")));
-  Emulator.start(await binjgbPromise, romBuffer, extRam);
+async function startHoneyTilt() {
+  const config = await fetch("gbstudio.json");
+  if (!config.ok) throw new Error("Could not load the game settings.");
+  webConfig = { ...DEFAULT_WEB_CONFIG, ...await config.json() };
+  const [module, rom] = await Promise.all([
+    Binjgb(),
+    fetch(webConfig.rom, { cache: "no-cache" }),
+  ]);
+  if (!rom.ok) throw new Error("Could not download the game ROM.");
+  const romBuffer = await rom.arrayBuffer();
+  Audio.ctx = new AudioContext();
+  Emulator.start(module, romBuffer, readSave());
   emulator.setBuiltinPalette(vm.palIdx);
-})();
+  window.dispatchEvent(new CustomEvent("honey-tilt-ready"));
+}
 
 function makeWasmBuffer(module, ptr, size) {
   return new Uint8Array(module.HEAP8.buffer, ptr, size);
@@ -212,17 +250,19 @@ class Emulator {
     }
 
     this.bindKeys();
-    this.bindTouch();
-
-    this.touchEnabled = "ontouchstart" in document.documentElement;
-    this.updateOnscreenGamepad();
+    this.legacyTouch = !controllerEl.hasAttribute("data-pointer-controls");
+    if (this.legacyTouch) {
+      this.bindTouch();
+      this.touchEnabled = "ontouchstart" in document.documentElement;
+      this.updateOnscreenGamepad();
+    }
 
     this.gamepad.init();
   }
 
   destroy() {
     this.gamepad.shutdown();
-    this.unbindTouch();
+    if (this.legacyTouch) this.unbindTouch();
     this.unbindKeys();
     this.cancelAnimationFrame();
     clearInterval(this.rewindIntervalId);
@@ -584,15 +624,15 @@ class Emulator {
   unbindKeys() {
     window.removeEventListener("keydown", this.boundKeyDown);
     window.removeEventListener("keyup", this.boundKeyUp);
-    window.removeEventListener("blur", this.boundWindowBlur); 
+    window.removeEventListener("blur", this.boundWindowBlur);
   }
 
   keyDown(event) {
     const key = event.key.toLowerCase();
 
-    if (key === "w" && (event.metaKey || event.ctrlKey)) {
-      return;
-    }
+    if (event.metaKey || (event.ctrlKey && key !== "control") ||
+        (event.altKey && key !== "alt") ||
+        event.target.closest?.("a, button, input, select, textarea, [contenteditable=true]")) return;
     if (key in this.keyFuncs) {
       if (this.touchEnabled) {
         this.touchEnabled = false;
@@ -607,7 +647,9 @@ class Emulator {
     const key = event.key.toLowerCase();
     if (key in this.keyFuncs) {
       this.keyFuncs[key](false);
-      event.preventDefault();
+      if (!event.target.closest?.("a, button, input, select, textarea, [contenteditable=true]")) {
+        event.preventDefault();
+      }
     }
   }
 
@@ -624,7 +666,7 @@ class Emulator {
       this.autoRewind = false;
       vm.paused = false;
     }
-  }  
+  }
 
   keyRewind(isKeyDown) {
     if (!ENABLE_REWIND) {
@@ -1028,15 +1070,21 @@ class Audio {
     this.boundStartPlayback = this.startPlayback.bind(this);
     window.addEventListener("keydown", this.boundStartPlayback, true);
     window.addEventListener("click", this.boundStartPlayback, true);
+    window.addEventListener("pointerup", this.boundStartPlayback, true);
     window.addEventListener("touchend", this.boundStartPlayback, true);
   }
 
-  startPlayback() {
-    window.removeEventListener("touchend", this.boundStartPlayback, true);
-    window.removeEventListener("keydown", this.boundStartPlayback, true);
-    window.removeEventListener("click", this.boundStartPlayback, true);
-    this.started = true;
-    this.resume();
+  startPlayback(event) {
+    // The touch controller also emits synthetic keys. Browsers unlock audio
+    // on a real gesture, so keep listening until that gesture succeeds.
+    if (!event.isTrusted || this.started) return;
+    Audio.ctx.resume().then(() => {
+      if (Audio.ctx.state !== "running") return;
+      this.started = true;
+      for (const type of ["touchend", "pointerup", "keydown", "click"]) {
+        window.removeEventListener(type, this.boundStartPlayback, true);
+      }
+    }).catch(() => {});
   }
 
   get sampleRate() {
@@ -1091,8 +1139,6 @@ class Audio {
     Audio.ctx.resume();
   }
 }
-
-Audio.ctx = new AudioContext();
 
 class Video {
   constructor(module, e, el) {
@@ -1427,3 +1473,10 @@ class Rewind {
     this.statePtr = 0;
   }
 }
+
+startHoneyTilt().catch((error) => {
+  console.error("Honey Tilt could not start.", error);
+  window.dispatchEvent(new CustomEvent("honey-tilt-error", {
+    detail: "The game could not start. Check your connection and try again.",
+  }));
+});

@@ -630,8 +630,13 @@ class Emulator {
   keyDown(event) {
     const key = event.key.toLowerCase();
 
-    if (event.metaKey || (event.ctrlKey && key !== "control") ||
-        (event.altKey && key !== "alt") ||
+    // A held modifier usually means a browser shortcut. When Alt or Control is
+    // itself a game button, still pass named keys such as the arrows, so A can
+    // be held with a flipper. Letter shortcuts like Ctrl+W stay with the browser.
+    const heldAsButton = (mod) => mod in this.keyFuncs && key.length > 1;
+    if (event.metaKey ||
+        (event.ctrlKey && key !== "control" && !heldAsButton("control")) ||
+        (event.altKey && key !== "alt" && !heldAsButton("alt")) ||
         event.target.closest?.("a, button, input, select, textarea, [contenteditable=true]")) return;
     if (key in this.keyFuncs) {
       if (this.touchEnabled) {
